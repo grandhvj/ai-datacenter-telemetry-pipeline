@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # The core pipeline is standard-library only; scikit-learn is
+          # installed so CI also exercises the Isolation Forest code path.
+          pip install "scikit-learn>=1.3"
+
+      - name: Run smoke tests
+        run: python tests/test_pipeline.py
+
+      - name: Run the full pipeline end-to-end
+        run: python run_pipeline.py
